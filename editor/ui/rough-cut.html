@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cut review</title>
+<link rel="stylesheet" href="/ui/common.css">
+<style>
+  body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  .topbar .sum{font:12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .topbar .sum .mv{color:var(--moved)}
+  .topbar .title,.topbar button{white-space:nowrap}
+  .okbadge{font:11px var(--mono);border:1px solid var(--ok);color:var(--ok);padding:2px 8px;border-radius:3px;display:none;white-space:nowrap}
+  .stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--stage);position:relative}
+  video{max-width:100%;max-height:100%}
+  .overlay{position:absolute;left:12px;bottom:10px;display:flex;gap:8px;opacity:.85}
+  .overlay span{font:12px var(--mono);border:1px solid var(--line);background:var(--panel);padding:3px 8px}
+  .transport{display:flex;align-items:center;gap:10px;padding:6px 16px;border-top:1px solid var(--line);background:var(--panel)}
+  .transport .ed button{background:none;border:none;padding:4px 6px} .transport .ed button kbd{border:none;padding:0;margin-left:3px}
+  .transport .time{font:15px var(--mono);color:var(--clip-hi)} .transport .time i{color:var(--dim);font-style:normal}
+  .transport .spacer{flex:1}
+  #play{width:36px;height:32px;border-radius:50%;font-size:13px}
+  .tl{position:relative;overflow-x:auto;overflow-y:hidden;background:var(--panel);user-select:none;cursor:text}
+  .tl-inner{position:relative;height:166px}
+  .ruler{position:absolute;top:0;left:0;right:0;height:22px;border-bottom:1px solid var(--line)}
+  .tick{position:absolute;top:0;height:22px;border-left:1px solid var(--line);font:10px var(--mono);color:var(--mute);padding:5px 0 0 4px;white-space:nowrap}
+  .clips{position:absolute;top:30px;height:92px;left:0}
+  .clip{position:absolute;top:0;height:92px;background:var(--clip);border-radius:4px;overflow:hidden;border:2px solid transparent}
+  .clip:hover{border-color:var(--accent)} .clip.sel{border-color:#fff}
+  :root[data-theme=light] .clip.sel{border-color:#15181b}
+  .clip .lbl{position:absolute;left:6px;top:3px;font:11px var(--mono);color:#e6ffff;pointer-events:none;z-index:2;text-shadow:0 1px 2px #000a}
+  .clip canvas{position:absolute;left:0;top:16px;pointer-events:none}
+  .edge{position:absolute;top:0;width:10px;height:100%;cursor:ew-resize;z-index:3}
+  .edge.l{left:0} .edge.r{right:0} .edge:hover{background:#fff4}
+  .join{position:absolute;top:30px;width:3px;height:92px;background:var(--bg);opacity:.6;z-index:2;margin-left:-1px;pointer-events:none}
+  .mvd{position:absolute;top:30px;width:3px;height:92px;background:var(--moved);z-index:4;margin-left:-1px;pointer-events:none}
+  .flag{position:absolute;top:22px;width:0;height:0;border:6px solid transparent;border-top-color:var(--warn);margin-left:-6px;z-index:5;cursor:pointer}
+  .words{position:absolute;top:128px;height:22px;left:0;font-size:12px;color:var(--dim);white-space:nowrap}
+  .words span{position:absolute;top:2px}
+  .words span.back{color:var(--moved)}
+  .words span.cur{color:var(--fg);font-weight:600}
+  .ph{position:absolute;top:0;width:2px;height:100%;background:var(--fg);z-index:6;pointer-events:none}
+  .ph::before{content:"";position:absolute;left:-5px;top:0;border:6px solid transparent;border-top-color:var(--fg)}
+  .tip{position:fixed;background:var(--tipbg);color:#fff;font:11px var(--mono);padding:3px 7px;pointer-events:none;display:none;z-index:9;max-width:460px}
+  .saved{font-size:12px}
+</style></head>
+<body>
+<div class="topbar">
+  <span class="title">Cut review · <span id="name" class="dim"></span></span>
+  <span class="spacer"></span>
+  <span class="sum" id="sum"></span>
+  <span class="spacer"></span>
+  <span class="saved dim" id="saved"></span>
+  <select id="theme"></select>
+  <span class="okbadge" id="okb"></span>
+  <button class="primary" id="approve">Approve cut</button>
+</div>
+<div class="stage"><video id="v" preload="auto" playsinline></video>
+  <div class="overlay"><span>only your voice, no graphics yet</span><span id="ovl">joins: dead space cut</span></div></div>
+<div class="transport">
+  <span class="ed"><button id="undo" title="Undo (⌘Z)">↶ Undo</button><button id="redo" title="Redo (⇧⌘Z)">↷ Redo</button><button id="split">Split<kbd>S</kbd></button><button id="del">Delete<kbd>Del</kbd></button></span>
+  <span class="spacer"></span>
+  <button id="play">▶</button>
+  <span class="time"><span id="cur">0:00.0</span> <i>/</i> <i id="tot">0:00.0</i></span>
+  <span class="dim" id="clipinfo"></span>
+  <span class="spacer"></span>
+  <button id="zout">−</button><button id="zin">+</button><button id="fit">Fit</button>
+</div>
+<div class="tl" id="tl"><div class="tl-inner" id="inner">
+  <div class="ruler" id="ruler"></div><div class="clips" id="clips"></div><div class="words" id="words"></div><div class="ph" id="ph"></div>
+</div></div>
+<div class="help"><b>Drag a clip's edge</b> to trim it or pull back what was cut · <kbd>Q</kbd>/<kbd>W</kbd> trim the clip's start / end to the playhead · <kbd>S</kbd> split · click a clip, <kbd>Del</kbd> to remove it · <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> 1 s · drag the bar or scroll to move, <kbd>Ctrl</kbd>+scroll to zoom ·
+  <span style="color:var(--moved)">amber</span> = edges you moved / words you pulled back · <span style="color:var(--warn)">▼</span> = Claude's flags · <span class="handoff">Approve, or say "go" in chat when you've made changes. This page can't wake a session.</span></div>
+<div class="tip" id="tip"></div>
+
+<script type="module">
+import { api, media, fmt, toast, $, h, typing, theme } from "/ui/common.js";
+theme($("#theme"));
+
+const v = $("#v");
+let edl = await api.get("edl"), peaks = await api.get("peaks"), tr = await api.get("transcript");
+const proj = await api.get("project");
+$("#name").textContent = proj.name || "";
+if (!edl.clips || !edl.clips.length) { document.body.innerHTML = '<p style="padding:40px">No <code>.work/edl.json</code> yet. Ask Claude for the rough cut first.</p>'; throw 0; }
+v.src = media(edl.source);
+// Claude's proposal is the baseline for "edges moved" and pulled-back words. Older edl files: take the current clips.
+edl.proposed ||= edl.clips.map(c => ({ in: c.in, out: c.out }));
+const words = (Array.isArray(tr) ? tr : []).flatMap(s => s.words || []);
+let pps = 40, sel = -1, playing = false, idx = 0, undoS = [], redoS = [], saveT;
+const MIN = 0.1, EPS = 0.02;
+
+// ---- cut-time mapping
+const offsets = () => { let o = 0; return edl.clips.map(c => { const r = o; o += c.out - c.in; return r; }); };
+const total = (cl = edl.clips) => cl.reduce((a, c) => a + c.out - c.in, 0);
+function srcToCut(t) { const off = offsets(); for (let i = 0; i < edl.clips.length; i++) { const c = edl.clips[i]; if (t >= c.in && t <= c.out) return { i, t: off[i] + t - c.in }; } return null; }
+function cutToSrc(T) { const off = offsets(); for (let i = 0; i < edl.clips.length; i++) { const c = edl.clips[i]; if (T <= off[i] + c.out - c.in || i === edl.clips.length - 1) return { i, t: Math.min(c.out, c.in + Math.max(0, T - off[i])) }; } }
+// a source time inside a cut gap -> the join where that gap was removed (so a flag on cut audio still shows)
+function snapCut(t) { const off = offsets(); const i = edl.clips.findIndex(c => c.in > t); return i < 0 ? { i: edl.clips.length - 1, t: total() } : { i, t: off[i] }; }
+function nowCut() { const r = srcToCut(v.currentTime); return r ? r.t : offsets()[idx] || 0; }
+
+// ---- diff against Claude's proposal
+const pIns = () => edl.proposed.map(c => c.in), pOuts = () => edl.proposed.map(c => c.out);
+const near = (arr, t) => arr.some(x => Math.abs(x - t) < EPS);
+const inProposed = t => edl.proposed.some(c => t >= c.in && t <= c.out);
+function movedEdges() { const I = pIns(), O = pOuts(), m = []; edl.clips.forEach((c, i) => { if (!near(I, c.in)) m.push([i, "in"]); if (!near(O, c.out)) m.push([i, "out"]); }); return m; }
+
+// ---- edits (undo / redo + autosave)
+const snap = () => JSON.stringify(edl.clips);
+function mutate(fn) { undoS.push(snap()); if (undoS.length > 200) undoS.shift(); redoS = []; fn(); edl.clips.sort((a, b) => a.in - b.in); render(); save(); }
+function save() { $("#saved").textContent = "saving…"; clearTimeout(saveT); saveT = setTimeout(async () => { edl.version = (edl.version || 0) + 1; await api.put("edl", edl); $("#saved").textContent = "Saved"; }, 400); }
+$("#undo").onclick = () => { if (!undoS.length) return; redoS.push(snap()); edl.clips = JSON.parse(undoS.pop()); render(); save(); };
+$("#redo").onclick = () => { if (!redoS.length) return; undoS.push(snap()); edl.clips = JSON.parse(redoS.pop()); render(); save(); };
+const splitAt = () => { const src = v.currentTime, r = srcToCut(src); if (!r) return; mutate(() => { const c = edl.clips[r.i]; if (src - c.in > MIN && c.out - src > MIN) edl.clips.splice(r.i + 1, 0, { id: "c" + Date.now().toString(36), in: +src.toFixed(3), out: c.out }), c.out = +src.toFixed(3); }); };
+const delSel = () => { if (sel >= 0 && edl.clips.length > 1) mutate(() => { edl.clips.splice(sel, 1); sel = -1; }); };
+$("#split").onclick = splitAt; $("#del").onclick = delSel;
+
+// ---- rendering
+function drawWave(cv, c) {
+  const W = cv.width, H = cv.height, g = cv.getContext("2d"); g.clearRect(0, 0, W, H); g.fillStyle = "#7fe3e3";
+  const p = peaks.peaks || [], rate = peaks.rate || 50; if (!p.length) return;
+  for (let x = 0; x < W; x += 2) {
+    const t0 = c.in + x / pps, t1 = c.in + (x + 2) / pps; let m = 0;
+    for (let k = Math.floor(t0 * rate); k <= Math.ceil(t1 * rate) && k < p.length; k++) m = Math.max(m, p[k] || 0);
+    const bh = Math.max(1, m * (H - 4)); g.fillRect(x, (H - bh) / 2, 1.4, bh);
+  }
+}
+function summary() {
+  const T = total(), mv = movedEdges(), d = T - total(edl.proposed);
+  $("#sum").replaceChildren(`${fmt(T)} · ${edl.clips.length} clips`,
+    mv.length || Math.abs(d) > 0.005 ? h("span", { class: "mv" }, ` · ${mv.length} edge${mv.length === 1 ? "" : "s"} moved, ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(2)} s`) : "",
+    (edl.flags || []).length ? h("span", { class: "dim" }, ` · ${edl.flags.length} flag${edl.flags.length > 1 ? "s" : ""} from Claude`) : "");
+  $("#tot").textContent = fmt(T);
+}
+function render() {
+  const T = total(), off = offsets(), W = Math.max(T * pps + 200, $("#tl").clientWidth);
+  $("#inner").style.width = W + "px";
+  summary();
+  // ruler
+  const step = [1, 2, 5, 10, 15, 30, 60, 120, 300].find(s => s * pps >= 70) || 600;
+  $("#ruler").replaceChildren(...Array.from({ length: Math.ceil(T / step) + 1 }, (_, k) => h("div", { class: "tick", style: `left:${k * step * pps}px` }, fmt(k * step, 0))));
+  // clips, joins, moved edges, flags
+  const kids = [], mv = movedEdges();
+  edl.clips.forEach((c, i) => {
+    const w = Math.max(4, (c.out - c.in) * pps);
+    const cv = h("canvas", { width: Math.min(w, 16000), height: 72 });
+    const el = h("div", { class: "clip" + (i === sel ? " sel" : ""), style: `left:${off[i] * pps}px;width:${w}px` },
+      h("div", { class: "lbl" }, `${(c.out - c.in).toFixed((c.out - c.in) < 10 ? 2 : 1)}s`), cv,
+      h("div", { class: "edge l", onmousedown: e => drag(e, i, "in") }), h("div", { class: "edge r", onmousedown: e => drag(e, i, "out") }));
+    el.addEventListener("mousedown", e => { if (e.target.classList.contains("edge")) return; sel = i; render(); });
+    kids.push(el); requestAnimationFrame(() => drawWave(cv, c));
+    if (i > 0) { const gap = c.in - edl.clips[i - 1].out; if (gap > 0.01) kids.push(h("div", { class: "join", style: `left:${off[i] * pps}px` })); }
+  });
+  for (const [i, side] of mv) kids.push(h("div", { class: "mvd", style: `left:${(off[i] + (side === "out" ? edl.clips[i].out - edl.clips[i].in : 0)) * pps}px` }));
+  for (const f of edl.flags || []) { const r = srcToCut(f.t) || snapCut(f.t); if (r) kids.push(h("div", { class: "flag", style: `left:${r.t * pps}px`, "data-tip": `${fmt(r.t)} · ${f.kind ? f.kind + ": " : ""}${f.note}`, onmousedown: e => { e.stopPropagation(); seekCut(r.t); } })); }
+  $("#clips").replaceChildren(...kids.filter(k => !k.classList.contains("flag")));
+  // flags sit above the clips row, on the inner layer
+  for (const old of $("#inner").querySelectorAll(".flag")) old.remove();
+  kids.filter(k => k.classList.contains("flag")).forEach(k => $("#inner").append(k));
+  // words that survive the cut; amber when the user pulled them back from what Claude cut
+  let lastRight = -1e9;
+  $("#words").replaceChildren(...words.map(w => {
+    const mid = (w.start + w.end) / 2, r = srcToCut(mid); if (!r) return null;
+    const x = r.t * pps; if (x < lastRight + 6) return null;   // not enough room at this zoom: zoom in to see all
+    lastRight = x + w.w.length * 7; return h("span", { style: `left:${x}px`, "data-s": w.start, class: inProposed(mid) ? "" : "back", title: inProposed(mid) ? "" : "pulled back from what was cut" }, w.w);
+  }).filter(Boolean));
+  const removed = edl.clips.slice(1).reduce((a, c, i) => a + Math.max(0, c.in - edl.clips[i].out), 0);
+  $("#ovl").textContent = `joins: ${removed.toFixed(1)} s of dead space cut`;
+  tick();
+}
+function tick() {
+  const T = nowCut(); $("#ph").style.left = T * pps + "px"; $("#cur").textContent = fmt(T);
+  const c = edl.clips[idx]; $("#clipinfo").textContent = c ? `clip ${idx + 1} · src ${fmt(c.in)}–${fmt(c.out)}` : "";
+  let cur = null; for (const s of $("#words").children) { const st = +s.dataset.s; if (st <= v.currentTime) cur = s; else break; }
+  for (const s of $("#words").querySelectorAll(".cur")) s.classList.remove("cur"); cur && cur.classList.add("cur");
+}
+
+// ---- edge drag (clamped to the neighbours, so you can pull back what was cut but never overlap)
+function drag(e, i, side) {
+  e.stopPropagation(); e.preventDefault(); const x0 = e.clientX, c = edl.clips[i], orig = c[side];
+  undoS.push(snap()); redoS = [];
+  const prev = edl.clips[i - 1], next = edl.clips[i + 1], dur = v.duration || 1e9;
+  const mm = ev => {
+    let t = orig + (ev.clientX - x0) / pps;
+    if (side === "in") t = Math.min(Math.max(t, prev ? prev.out : 0), c.out - MIN);
+    else t = Math.max(Math.min(t, next ? next.in : dur), c.in + MIN);
+    c[side] = +t.toFixed(3); render(); v.currentTime = side === "in" ? c.in : Math.max(c.in, c.out - 1.5);
+  };
+  const mu = () => { removeEventListener("mousemove", mm); removeEventListener("mouseup", mu); save(); };
+  addEventListener("mousemove", mm); addEventListener("mouseup", mu);
+}
+
+// ---- playback across clips (listen across every join)
+function seekCut(T) { const r = cutToSrc(Math.max(0, Math.min(T, total()))); idx = r.i; v.currentTime = r.t; tick(); }
+function loop() {
+  if (playing) {
+    const c = edl.clips[idx];
+    if (!c) { pause(); } else if (v.currentTime >= c.out - 0.015) {
+      if (idx + 1 < edl.clips.length) { idx++; v.currentTime = edl.clips[idx].in; } else { pause(); }
+    } else if (v.currentTime < c.in - 0.25) { v.currentTime = c.in; }
+    tick(); follow();
+  }
+  requestAnimationFrame(loop);
+}
+function follow() { const tl = $("#tl"), x = nowCut() * pps; if (x < tl.scrollLeft || x > tl.scrollLeft + tl.clientWidth - 60) tl.scrollLeft = x - 80; }
+function play() { const r = srcToCut(v.currentTime); if (!r) seekCut(nowCut()); else idx = r.i; v.play(); playing = true; $("#play").textContent = "❚❚"; }
+function pause() { v.pause(); playing = false; $("#play").textContent = "▶"; }
+$("#play").onclick = () => playing ? pause() : play();
+requestAnimationFrame(loop);
+
+// ---- timeline interaction
+$("#tl").addEventListener("mousedown", e => {
+  if (e.target.classList.contains("edge") || e.target.classList.contains("flag")) return;
+  const r = $("#inner").getBoundingClientRect(); seekCut((e.clientX - r.left) / pps);
+});
+$("#tl").addEventListener("wheel", e => {
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8); }
+  else if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); $("#tl").scrollLeft += e.deltaY; }
+}, { passive: false });
+function zoom(f) { const T = nowCut(); pps = Math.min(400, Math.max(0.5, pps * f)); render(); $("#tl").scrollLeft = T * pps - $("#tl").clientWidth / 2; }
+$("#zin").onclick = () => zoom(1.25); $("#zout").onclick = () => zoom(0.8);
+$("#fit").onclick = () => { pps = Math.max(0.5, ($("#tl").clientWidth - 40) / Math.max(1, total())); render(); };
+addEventListener("mousemove", e => { const t = e.target.closest?.("[data-tip]"), tip = $("#tip"); if (!t) { tip.style.display = "none"; return; } tip.textContent = t.dataset.tip; tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 10, innerWidth - 470) + "px"; tip.style.top = (e.clientY - 28) + "px"; });
+
+// ---- keyboard
+addEventListener("keydown", e => {
+  if (typing(e)) return;
+  const k = e.key.toLowerCase(), src = v.currentTime, r = srcToCut(src);
+  if ((e.metaKey || e.ctrlKey) && k === "z") { e.preventDefault(); (e.shiftKey ? $("#redo") : $("#undo")).click(); return; }
+  if ((e.metaKey || e.ctrlKey) && k === "y") { e.preventDefault(); $("#redo").click(); return; }
+  if (k === " ") { e.preventDefault(); playing ? pause() : play(); }
+  else if (k === "arrowleft") seekCut(nowCut() - 1);
+  else if (k === "arrowright") seekCut(nowCut() + 1);
+  else if (k === "q" && r) mutate(() => { edl.clips[r.i].in = Math.min(src, edl.clips[r.i].out - MIN); });
+  else if (k === "w" && r) mutate(() => { edl.clips[r.i].out = Math.max(src, edl.clips[r.i].in + MIN); });
+  else if (k === "s") splitAt();
+  else if (k === "delete" || k === "backspace") delSel();
+});
+
+function showApproved(st) {
+  const at = st?.approved_at?.rough_cut_approved;
+  $("#okb").textContent = "✓ Cut approved" + (at ? " " + at.slice(11, 16) : ""); $("#okb").style.display = "inline-block";
+  $("#approve").textContent = "Cut approved ✓";
+}
+$("#approve").onclick = async () => {
+  clearTimeout(saveT); await api.put("edl", edl); showApproved(await api.approve("rough_cut_approved"));
+  toast('Cut approved. Tell Claude "approved" in chat to continue.');
+};
+const st = await api.get("state"); if (st.rough_cut_approved) showApproved(st);
+v.addEventListener("loadedmetadata", () => { $("#fit").click(); seekCut(0); });
+render();
+</script>
+</body></html>

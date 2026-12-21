@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Video edit · steps</title>
+<link rel="stylesheet" href="/ui/common.css">
+<style>
+  main{max-width:860px;margin:40px auto;padding:0 20px}
+  .steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:18px 0 28px}
+  .step{font:13px var(--mono);border:1px solid var(--line);padding:5px 10px;border-radius:4px}
+  .step.done{border-color:var(--ok);color:var(--ok)} .step.next{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .sep{color:var(--mute)}
+  a.card{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg);text-decoration:none;margin-bottom:10px}
+  a.card:hover{border-color:var(--mute)} a.card b{font-size:15px} a.card .dim{font-size:13px}
+</style></head>
+<body>
+<main>
+  <div class="dim mono" id="proj"></div>
+  <h1 style="margin:6px 0 0">Video edit</h1>
+  <div class="steps" id="steps"></div>
+  <a class="card" href="/ui/rough-cut.html"><b>02 · Rough cut</b><div class="dim">Audio-first cut review: trim clips, pull back what was cut, approve the cut.</div></a>
+  <a class="card" href="/ui/storyboard.html"><b>03 · Storyboard</b><div class="dim">Stills per beat: keep / change / drop by number, then approve.</div></a>
+  <a class="card" href="/ui/beats.html"><b>04 · Edit (beats player)</b><div class="dim">Whole video with a beat timeline. Leave notes at exact seconds, approve the picture.</div></a>
+  <a class="card" href="/ui/sounds.html"><b>05a · Sound curation</b><div class="dim">Yes / Maybe / No on every sound in the library, once.</div></a>
+  <a class="card" href="/ui/beats.html?mode=sound"><b>05b · Sound review</b><div class="dim">The beats player with sound cues mixed in.</div></a>
+  <p class="handoff">These pages save files; they can't wake Claude. When you're done, say "go" (or "approved") in chat.</p>
+</main>
+<script type="module">
+  import { api, $, theme } from "/ui/common.js";
+  theme();
+  const s = await api.get("state"), p = await api.get("project");
+  $("#proj").textContent = p.root || "";
+  const steps = [["01 setup", true], ["02 rough cut", s.rough_cut_approved], ["03 storyboard", s.storyboard_approved],
+                 ["04 edit", s.picture_approved], ["05 sound", s.sound_approved], ["06 final", false]];
+  let nextSet = false;
+  $("#steps").innerHTML = steps.map(([n, d]) => {
+    let c = d ? "done" : (!nextSet ? (nextSet = true, "next") : "");
+    return `<span class="step ${c}">${n}</span>`;
+  }).join('<span class="sep">—</span>');
+</script>
+</body></html>

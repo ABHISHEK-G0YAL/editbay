@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sound curation</title>
+<link rel="stylesheet" href="/ui/common.css">
+<style>
+  main{max-width:1100px;margin:0 auto;padding:20px 24px 80px}
+  .head{position:sticky;top:0;background:var(--bg);padding:14px 0 10px;z-index:3;border-bottom:1px solid var(--line)}
+  .stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .stats .n{font:14px var(--mono);margin-right:10px}
+  .keys{text-align:right;font:12px var(--mono);color:var(--dim);margin-top:6px}
+  h2{font-family:Georgia,serif;font-weight:600;font-size:22px;margin:28px 0 10px} h2 small{font:12px var(--mono);color:var(--dim);font-weight:400;margin-left:8px}
+  .s{display:grid;grid-template-columns:40px 40px 1fr auto;gap:10px;align-items:center;padding:12px 10px;border:1px solid transparent;border-bottom-color:var(--row)}
+  .s.cur{border-color:var(--ok)}
+  .s .nm{font-weight:600} .s .nm small{font:12px var(--mono);color:var(--dim);margin-left:6px;font-weight:400}
+  .s .ds{color:var(--dim);font-size:13px}
+  .s canvas{width:100%;height:26px;display:block;margin-top:4px;cursor:pointer}
+  .ttl{font-family:Georgia,serif;font-weight:600;font-size:28px;margin:6px 0 6px} .lede{color:var(--dim);max-width:560px;font-size:13px;margin:0 0 8px}
+  .pick{display:flex;gap:4px}
+  .pick button.yes.on{background:var(--ok);border-color:var(--ok);color:#fff}
+  .pick button.maybe.on{background:var(--warn);border-color:var(--warn);color:#1a1200}
+  .pick button.no.on{background:var(--bad);border-color:var(--bad);color:#fff}
+</style></head>
+<body>
+<main>
+  <h1 class="ttl" id="ttl">Sound curation</h1>
+  <p class="lede" id="lede"></p>
+  <div class="head">
+    <div class="stats"><span class="n" id="n"></span><span id="filters"></span><span style="flex:1"></span><span class="dim" id="saved"></span></div>
+    <div class="keys"><kbd>Space</kbd> play <kbd>V</kbd> over your voice <kbd>J</kbd>/<kbd>K</kbd> move <kbd>Y</kbd> <kbd>M</kbd> <kbd>N</kbd> pick</div>
+  </div>
+  <div id="groups"></div>
+  <p class="handoff">Decisions save as you go. When you're done, say "go" in chat: Claude copies the Yes sounds into sounds/ and uses only those.</p>
+</main>
+<script type="module">
+import { api, media, toast, $, h, typing, theme } from "/ui/common.js";
+theme();
+const idx = await api.get("sounds-index"); const S = idx.sounds || [];
+let cur = (await api.get("curation")); cur.decisions ||= {};
+if (!S.length) { $("main").innerHTML = '<p>No <code>.work/sounds-index.json</code>. Run <code>scripts/index_sounds.py</code> on a sound library first.</p>'; throw 0; }
+let filter = "all", at = 0;
+const voice = !!idx.voice_sample;
+$("#lede").textContent = `${S.length} sounds, levelled so quiet ones get a fair hearing. ▶ plays it alone. V plays it under your voice at the level it would sit in an edit` +
+  (voice ? ` (${idx.under_lu ?? 22} LU under)` : " (index with --voice to enable)") + `, which is how it will really be heard. Click a waveform to jump inside a long file. Picks save as you go.`;
+// WebAudio so a sound can be boosted as well as cut (HTMLAudio volume stops at 1)
+const AC = new (window.AudioContext || window.webkitAudioContext)(), buf = {}; let playing = [];
+async function load(p) { if (!buf[p]) buf[p] = fetch(media(p)).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)); return buf[p]; }
+function stop() { for (const s of playing) try { s.stop(); } catch { } playing = []; }
+async function fire(p, db, when = 0, offset = 0, dur) { const b = await load(p), s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = Math.pow(10, db / 20); s.buffer = b; s.connect(g).connect(AC.destination); s.start(AC.currentTime + when, offset, dur); playing.push(s); }
+const D = cur.decisions;
+let t; const save = () => { $("#saved").textContent = "saving…"; clearTimeout(t); t = setTimeout(async () => { await api.put("curation", cur); $("#saved").textContent = "Saved"; }, 300); };
+function visible() { return S.filter(s => filter === "all" ? true : filter === "undecided" ? !D[s.id] : D[s.id] === filter); }
+function stats() {
+  const c = k => S.filter(s => D[s.id] === k).length, dec = S.filter(s => D[s.id]).length;
+  $("#n").textContent = `${dec} of ${S.length} decided · ${c("yes")} yes · ${c("maybe")} maybe · ${c("no")} no`;
+  $("#filters").replaceChildren(...[["undecided", "Not decided"], ["all", "All"], ["yes", "Yes"], ["maybe", "Maybe"], ["no", "No"]].map(([k, l]) => h("button", { class: filter === k ? "on" : "", onclick: () => { filter = k; at = 0; render(); } }, l)));
+}
+function wave(cv, p) { requestAnimationFrame(() => { const W = cv.width = cv.clientWidth, H = cv.height = 26, g = cv.getContext("2d"); g.fillStyle = "#6f8a7c"; const n = Math.max(1, Math.floor(W / 4)); for (let i = 0; i < n; i++) { const v = (p || [])[Math.floor(i / n * (p || []).length)] || 0.02; const bh = Math.max(1, v * H); g.fillRect(i * 4, (H - bh) / 2, 3, bh); } }); }
+function render() {
+  stats(); const vis = visible(), groups = {};
+  vis.forEach((s, i) => (groups[s.category || "Other"] ||= []).push([s, i]));
+  $("#groups").replaceChildren(...Object.entries(groups).map(([g, items]) => h("section", {}, h("h2", {}, g, h("small", {}, `${items.length} shown`)),
+    items.map(([s, i]) => { const cv = h("canvas", { title: "Click to play from here" }); wave(cv, s.peaks);
+      cv.addEventListener("click", e => { e.stopPropagation(); at = i; mark(); play(false, (e.offsetX / cv.clientWidth) * (s.duration || 0)); });
+      return h("div", { class: "s" + (i === at ? " cur" : ""), id: "s-" + i, onclick: () => { at = i; mark(); } },
+        h("button", { onclick: e => { e.stopPropagation(); at = i; play(); } }, "▶"),
+        h("button", { title: "play over your voice", disabled: !voice, onclick: e => { e.stopPropagation(); at = i; play(true); } }, "v"),
+        h("div", {}, h("div", { class: "nm" }, s.name, h("small", {}, `${(s.duration || 0).toFixed(1)} s`)), h("div", { class: "ds" }, s.desc || s.file), cv),
+        h("div", { class: "pick" }, ["yes", "maybe", "no"].map(k => h("button", { class: k + (D[s.id] === k ? " on" : ""), onclick: e => { e.stopPropagation(); at = i; pick(k); } }, k[0].toUpperCase() + k.slice(1)))));
+    }))));
+}
+function mark() { document.querySelectorAll(".s.cur").forEach(e => e.classList.remove("cur")); const el = $("#s-" + at); el?.classList.add("cur"); el?.scrollIntoView({ block: "nearest" }); }
+function play(overVoice, offset = 0) {
+  const s = visible()[at]; if (!s) return; AC.resume(); stop();
+  if (overVoice && voice) {
+    // the sound at the level it would sit in the edit: (voice loudness - under_lu) - this sound's loudness
+    const db = (idx.voice_lufs != null && s.lufs != null) ? (idx.voice_lufs - (idx.under_lu ?? 22)) - s.lufs : -12;
+    fire(idx.voice_sample, 0); fire(s.file, Math.max(-40, Math.min(12, db)), 0.6);
+  } else fire(s.file, s.level_db || 0, 0, offset);
+}
+function pick(k) { const s = visible()[at]; if (!s) return; D[s.id] = k; save(); const keepPos = filter === "all"; render(); if (keepPos && at < visible().length - 1) at++; mark(); }
+addEventListener("keydown", e => {
+  if (typing(e)) return; const k = e.key.toLowerCase(), n = visible().length;
+  if (k === " ") { e.preventDefault(); play(); } else if (k === "v") play(true);
+  else if (k === "j") { at = Math.min(n - 1, at + 1); mark(); } else if (k === "k") { at = Math.max(0, at - 1); mark(); }
+  else if (k === "y") pick("yes"); else if (k === "m") pick("maybe"); else if (k === "n") pick("no");
+});
+render(); mark();
+</script>
+</body></html>

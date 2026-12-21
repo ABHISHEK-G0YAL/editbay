@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Storyboard</title>
+<link rel="stylesheet" href="/ui/common.css">
+<style>
+  .topbar{position:sticky;top:0;z-index:5}
+  main{max-width:1040px;margin:0 auto;padding:28px 24px 80px}
+  h1{font-size:24px;margin:0 0 8px} .intro{color:var(--dim);max-width:640px;white-space:pre-wrap}
+  .general{margin:16px 0 8px}
+  .beat{border-top:1px solid var(--line);padding:22px 0}
+  .beat.drop{opacity:.45} .beat.change{box-shadow:inset 3px 0 var(--warn);padding-left:12px}
+  .bh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .num{background:var(--accent);color:var(--accent-ink);font:600 13px var(--mono);padding:2px 7px;border-radius:3px}
+  .bh .t{font-size:17px;font-weight:600} .bh .tc{font:12px var(--mono);color:var(--dim)} .bh .lay{margin-left:auto}
+  .stills{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+  .stills img{width:100%;border:1px solid var(--line);border-radius:4px;background:#000;cursor:zoom-in}
+  dl{display:grid;grid-template-columns:90px 1fr;gap:6px 14px;margin:12px 0}
+  dt{color:var(--dim);font-size:13px} dd{margin:0}
+  .fb{display:flex;gap:8px;align-items:flex-start}
+  .fb .seg{display:flex;gap:0} .fb .seg button{border-radius:0} .fb .seg button:first-child{border-radius:6px 0 0 6px} .fb .seg button:last-child{border-radius:0 6px 6px 0}
+  .seg button.keep.on{background:var(--ok);border-color:var(--ok);color:#fff}
+  .seg button.change.on{background:var(--warn);border-color:var(--warn);color:#1a1200}
+  .seg button.drop.on{background:var(--bad);border-color:var(--bad);color:#fff}
+  .fb textarea{flex:1;min-height:34px;height:34px}
+  #zoom{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:50;cursor:zoom-out}
+  #zoom img{max-width:94vw;max-height:94vh}
+  .jump{font:12px var(--mono);display:flex;flex-wrap:wrap;gap:4px;max-width:560px}
+  .jump a{color:var(--dim);text-decoration:none;border:1px solid var(--line);padding:0 5px;border-radius:3px}
+  .jump a.change{color:var(--warn);border-color:var(--warn)} .jump a.drop{color:var(--bad);border-color:var(--bad)}
+</style></head>
+<body>
+<div class="topbar">
+  <span class="title" id="ttl">Storyboard</span><span class="badge" id="ver"></span>
+  <span class="spacer"></span><span class="mono dim" id="counts"></span>
+  <span class="dim" id="saved"></span>
+  <select id="theme"></select>
+  <button class="primary" id="approve">Approve storyboard</button>
+</div>
+<main>
+  <h1 id="h1"></h1><div class="intro" id="intro"></div>
+  <div class="general"><textarea id="general" placeholder="General notes for the whole storyboard (palette, pacing, fonts)…"></textarea></div>
+  <div class="jump" id="jump"></div>
+  <div id="beats"></div>
+  <p class="handoff">Changes are saved as you type. When you're done, say "go" in chat and Claude applies them to just those beats.</p>
+</main>
+<div id="zoom" onclick="this.style.display='none'"><img></div>
+<script type="module">
+import { api, media, fmt, toast, $, h, theme } from "/ui/common.js";
+theme($("#theme"));
+const sb = await api.get("storyboard");
+let fb = await api.get("storyboard-feedback"); fb.beats ||= {}; fb.general ||= "";
+if (!sb.beats) { $("main").innerHTML = '<p>No <code>.work/storyboard.json</code> yet. Ask Claude to storyboard.</p>'; throw 0; }
+$("#h1").textContent = sb.title || "Storyboard"; $("#intro").textContent = sb.intro || "";
+$("#ver").textContent = "v" + (sb.version || 1); $("#general").value = fb.general;
+let t; const save = () => { $("#saved").textContent = "saving…"; clearTimeout(t); t = setTimeout(async () => { fb.storyboard_version = sb.version || 1; await api.put("storyboard-feedback", fb); $("#saved").textContent = "Saved"; counts(); }, 350); };
+$("#general").oninput = e => { fb.general = e.target.value; save(); };
+function counts() {
+  const d = Object.values(fb.beats); const n = k => d.filter(x => x.decision === k).length;
+  $("#counts").textContent = `${sb.beats.length} beats · ${n("change")} change · ${n("drop")} drop`;
+  $("#jump").replaceChildren(...sb.beats.map(b => h("a", { href: "#" + b.id, class: fb.beats[b.id]?.decision || "" }, b.n ?? b.id)));
+}
+function card(b) {
+  const f = fb.beats[b.id] || { decision: "keep", comment: "" };
+  const el = h("section", { class: "beat " + f.decision, id: b.id });
+  const set = (dec) => { fb.beats[b.id] = { ...(fb.beats[b.id] || { comment: "" }), decision: dec }; el.className = "beat " + dec; for (const x of el.querySelectorAll(".seg button")) x.classList.toggle("on", x.dataset.d === dec); save(); };
+  el.append(
+    h("div", { class: "bh" }, h("span", { class: "num" }, b.n ?? b.id), h("span", { class: "t" }, b.title || ""), h("span", { class: "tc" }, `${fmt(b.start, 2)} - ${fmt(b.end, 2)}`), b.layout ? h("span", { class: "badge lay" }, b.layout) : null),
+    h("div", { class: "stills" }, (b.stills || []).map(s => h("img", { src: media(s), loading: "lazy", onclick: e => { $("#zoom img").src = e.target.src; $("#zoom").style.display = "flex"; } }))),
+    h("dl", {}, h("dt", {}, "You say"), h("dd", {}, b.say || ""), h("dt", {}, "On screen"), h("dd", {}, b.on_screen || ""), h("dt", {}, "Wording"), h("dd", {}, b.wording || "")),
+    h("div", { class: "fb" },
+      h("div", { class: "seg" }, ["keep", "change", "drop"].map(d => h("button", { class: d + (f.decision === d ? " on" : ""), "data-d": d, onclick: () => set(d) }, d[0].toUpperCase() + d.slice(1)))),
+      h("textarea", { placeholder: `What should change in beat ${b.n ?? b.id}?`, oninput: e => { fb.beats[b.id] = { ...(fb.beats[b.id] || { decision: "change" }), comment: e.target.value }; if ((fb.beats[b.id].decision || "keep") === "keep" && e.target.value) set("change"); else save(); } }, f.comment || "")));
+  return el;
+}
+$("#beats").replaceChildren(...sb.beats.map(card)); counts();
+$("#approve").onclick = async () => {
+  const pending = Object.values(fb.beats).filter(x => x.decision !== "keep").length;
+  if (pending && !confirm(`${pending} beats are marked change/drop. Approve anyway? (Usually: say "go" so Claude applies them first.)`)) return;
+  await api.put("storyboard-feedback", fb); await api.approve("storyboard_approved");
+  $("#approve").textContent = "Storyboard approved ✓"; toast('Approved. Tell Claude "approved" in chat.');
+};
+if ((await api.get("state")).storyboard_approved) $("#approve").textContent = "Storyboard approved ✓";
+</script>
+</body></html>

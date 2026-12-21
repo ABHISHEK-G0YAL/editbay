@@ -1,0 +1,16 @@
+{
+  "name": "video-edit-workflow",
+  "version": "0.2.0",
+  "description": "Gated, beat-based video editing for Claude Code with browser editors: setup \u2192 rough cut (cut review editor) \u2192 storyboard (keep/change/drop) \u2192 edit (beats player with notes) \u2192 sound (curation + cues) \u2192 render. Reconstructed from Chase AI's 'Claude Code video editing' workflow.",
+  "keywords": [
+    "video",
+    "editing",
+    "hyperframes",
+    "ffmpeg",
+    "whisper",
+    "workflow"
+  ],
+  "author": {
+    "name": "generated with Claude Code"
+  }
+}
