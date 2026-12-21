@@ -32,7 +32,7 @@ or an SSH key loaded in ssh-agent). Replace `ABHISHEK-G0YAL/editbay` if you fork
 | **Claude Code** | `claude plugin marketplace add ABHISHEK-G0YAL/editbay`<br>`claude plugin install editbay@editbay` | `/editbay:editbay` (or `/editbay` if nothing else uses it) |
 | **Codex** (CLI / app) | `codex plugin marketplace add ABHISHEK-G0YAL/editbay`<br>then install **Editbay** from `/plugins` (CLI) or the Plugins tab (app) | `$editbay` or ask "edit my video with editbay" |
 | **GitHub Copilot CLI** | `copilot plugin marketplace add ABHISHEK-G0YAL/editbay`<br>`copilot plugin install editbay@editbay` | `/editbay` or ask |
-| **Antigravity** | `agy plugin install https://github.com/ABHISHEK-G0YAL/editbay.git` | `/editbay:editbay` |
+| **Antigravity** | `agy plugin install https://github.com/ABHISHEK-G0YAL/editbay.git`<br>if the private clone fails: `git clone git@github.com:ABHISHEK-G0YAL/editbay.git && agy plugin install ./editbay` | `/editbay:editbay` |
 | **Gemini CLI** | `gemini skills install https://github.com/ABHISHEK-G0YAL/editbay.git --path skills` | ask "edit my video with editbay" |
 | **VS Code Copilot / Cursor / others** | `npx skills add ABHISHEK-G0YAL/editbay` (pick your agent), or copy `skills/*` into `.github/skills/`, `.agents/skills/` or `~/.agents/skills/` | ask, or `/editbay` |
 
@@ -136,7 +136,12 @@ On a demo project built from 80 s of the source video, with 1.6 s pauses inserte
 - Scripts: `check_audio.py`, `find_retakes.py` (keeps the last full take, skips recorded alternate hooks),
   `index_sounds.py` loudness, `level_cues.py` (22 LU under the voice; flags unapproved sounds).
 - Server: path traversal blocked, gate file not directly writable, Range requests, uploads limited to media/doc types and 200 MB.
-- Packaging: `claude plugin validate .` and `agy plugin validate . --strict` pass; see "Install" for what was tried per agent.
+- Packaging: `claude plugin validate .` and `agy plugin validate . --strict` pass. Installed into throwaway configs:
+  Claude Code from this private GitHub repo (marketplace add + install: 9 skills) and Antigravity from a local
+  clone (9 skills + the beat-checker agent). In both installed copies all 44 `${CLAUDE_SKILL_DIR}` paths resolve,
+  and the scripts and editor server run from the installed folder.
+  Not tried (CLIs not on the test machine): Codex, Copilot CLI, Gemini CLI, `npx skills`; their manifests follow
+  the official docs (Dec 2026) and use the same `skills/` folders.
 
 **Not tested end to end:** a real HyperFrames render (the storyboard/edit steps follow the documented CLI:
 `npx hyperframes render -c compositions/<id>.html -o …`; check `--help` on your install), and the earshot library itself.
