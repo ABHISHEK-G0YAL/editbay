@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "editbay",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Gated, beat-based video editing for coding agents, with browser editors: setup, rough cut (trim in a cut editor), storyboard (keep/change/drop), edit (beats player with frame-exact notes), sound (curate + place cues), render.",
   "author": {
     "name": "ABHISHEK-G0YAL",

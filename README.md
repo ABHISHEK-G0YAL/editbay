@@ -46,6 +46,14 @@ Try it without installing:
 `claude plugin marketplace add heygen-com/hyperframes && claude plugin install hyperframes@hyperframes`; other agents:
 see https://github.com/heygen-com/hyperframes. The pack only needs the CLI (`npx hyperframes`).
 
+### First run
+
+The first time you start Claude Code after installing, editbay asks one question: set this computer up now?
+Say yes and the agent runs `editbay-setup`: it checks every tool each step needs, offers to reuse environments
+you already have, installs the rest after one yes/no (into `~/.editbay/`, no sudo), and runs a real self test.
+Other agents do the same the first time you run the `editbay` skill. Any time later: `/editbay:editbay-setup`, or
+`python3 skills/editbay/scripts/setup.py check`.
+
 Toolchain (step 01 checks it and offers to install what's missing):
 
 | Tool | Used for |

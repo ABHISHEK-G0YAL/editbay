@@ -21,6 +21,7 @@ then the look on stills, and only then rendered frames. Never try to produce the
 
 | Step | Skill | Editor (browser pane) | Gate in `.work/state.json` |
 |------|-------|-----------------------|----------------------------|
+| 00 | `editbay-setup` (once per computer) | — | — |
 | 01 | `video-setup` | — | — |
 | 02 | `rough-cut` | rough-cut | `rough_cut_approved` |
 | 03 | `storyboard` | storyboard | `storyboard_approved` |
@@ -30,6 +31,9 @@ then the look on stills, and only then rendered frames. Never try to produce the
 | + | `edit-template` | — | — |
 
 ## Every time this skill runs
+0. **First run on this computer.** If `~/.editbay/setup.json` does not exist, set the machine up before anything
+   else: follow the `editbay-setup` skill (it asks only yes/no questions). If it exists with `"status": "declined"`,
+   carry on, but when a step fails for a missing tool, offer `editbay-setup` again.
 1. **Locate the project**: the folder the user named (the skill's argument), otherwise `video-project/` in the working directory. If
    `<project>/.work/state.json` doesn't exist, run step 01.
 2. **Read the state**:

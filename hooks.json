@@ -1,0 +1,11 @@
+{
+  "first-run-setup": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./skills/editbay/scripts/setup.py hook",
+        "timeout": 10
+      }
+    ]
+  }
+}

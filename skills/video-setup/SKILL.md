@@ -25,16 +25,12 @@ video-project/
   .work/        internal: state.json gates, transcript, edl, storyboard, beats, notes…
 ```
 
-## 2. Toolchain check (install only with the user's OK)
-```bash
-ffmpeg -version | head -1; python3 -c "import faster_whisper" && echo faster-whisper ok
-node --version   # HyperFrames needs Node >= 22.19
-npx --yes hyperframes --version; npx --yes playwright --version
-```
-Missing pieces: `brew install ffmpeg`; `pip install faster-whisper` (use a venv; if PyAV errors with
-`metadata_errors`, run `pip install "av<17"`); `npx playwright install chromium`; and the official HyperFrames
-skills, if the user wants them: Claude Code `claude plugin marketplace add heygen-com/hyperframes && claude plugin install hyperframes@hyperframes`;
-other agents: follow the HyperFrames README (https://github.com/heygen-com/hyperframes). The CLI itself (`npx hyperframes`) is all this pack needs.
+## 2. Toolchain
+If `~/.editbay/setup.json` is missing, run the `editbay-setup` skill first: it checks ffmpeg,
+faster-whisper, Node and the HyperFrames CLI, reuses or installs what is missing after yes/no questions,
+and runs a real transcription and `hyperframes doctor` as a self test. Otherwise a quick
+`python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/setup.py" check` is enough; offer `editbay-setup` if
+anything required is missing.
 
 ## 3. Gather the brief (ask only for what's missing, in one message)
 - Raw footage → `raw/`. Several takes or a separate mic track? Ask whether there's a **clap** at the start.

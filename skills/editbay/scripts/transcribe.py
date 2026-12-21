@@ -3,6 +3,8 @@
 Usage: transcribe.py <video> <out-dir> [model=small]
 Writes <out-dir>/transcript.json (segments + words with start/end) and transcript.txt."""
 import sys, json, subprocess, tempfile, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import _env  # noqa: E402,F401  (restart under the editbay Python env if one is set up)
 from faster_whisper import WhisperModel
 video, out = sys.argv[1], pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
 model = sys.argv[3] if len(sys.argv) > 3 else "small"
