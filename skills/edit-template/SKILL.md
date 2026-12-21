@@ -4,6 +4,10 @@ description: Saves a finished edit's style as a reusable template (palette, type
 argument-hint: "save <name> | upgrade <name> | variants"
 ---
 
+> **Paths.** `${CLAUDE_SKILL_DIR}` is the folder holding this SKILL.md (Claude Code fills it in; in other
+> agents, use that folder's absolute path). Shared scripts, editors and references live in the sibling
+> `editbay` skill: `${CLAUDE_SKILL_DIR}/../editbay/`.
+
 # Templates: make the workflow better every run
 
 ## save <name>
@@ -40,5 +44,4 @@ version, and log it in `CHANGELOG.md` ("v2: tighter captions, no full-black back
 
 ## His looks, for reference
 His short-form templates are `charcoal`, `inverse` and `sky` (plus recolors), grown from "template one" →
-"+ his new notes" → "template one, v2". His skill is called `/claude-edit`; in this plugin it's
-`/video-edit-workflow:video-edit`.
+"+ his new notes" → "template one, v2". His skill is called `/claude-edit`; this pack's is `editbay` (`/editbay:editbay` in Claude Code).

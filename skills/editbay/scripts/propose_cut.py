@@ -4,7 +4,7 @@
 
 Dead air comes from the AUDIO (ffmpeg silencedetect), not from word timestamps: Whisper often stretches
 words across pauses, so transcript-only cutting misses them. Words are used for filler removal and for
-trimming the head/tail. Writes .work/edl.json. This is only a proposal: Claude then removes retakes and
+trimming the head/tail. Writes .work/edl.json. This is only a proposal: the agent then removes retakes and
 false starts, and the user trims in the rough-cut editor."""
 import sys, json, argparse, pathlib, re, subprocess
 
@@ -61,8 +61,8 @@ if dur - t > 0.15: clips.append({"in": round(t, 3), "out": round(dur, 3)})
 for i, c in enumerate(clips): c["id"] = f"c{i+1}"
 
 # "proposed" is the baseline the Cut review page diffs against ("5 edges moved, -0.10 s", amber words the user
-# pulled back). Whenever Claude itself changes the clips (retakes, applying "go"), it rewrites "proposed" too.
-# "flags" are optional trims / spellings Claude wants the user's ear on: [{"t": src_sec, "kind": "trim", "note": "..."}].
+# pulled back). Whenever the agent itself changes the clips (retakes, applying "go"), it rewrites "proposed" too.
+# "flags" are optional trims / spellings the agent wants the user's ear on: [{"t": src_sec, "kind": "trim", "note": "..."}].
 edl = {"source": a.source, "version": 1, "clips": clips,
        "proposed": [{"in": c["in"], "out": c["out"]} for c in clips], "flags": [],
        "removed": [{"in": round(s, 3), "out": round(e, 3), "reason": why} for s, e, why in merged]}

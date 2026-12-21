@@ -1,7 +1,7 @@
 # Prompts (copy, fill the brackets, send)
 
 These are the prompts shown on screen in the video, lightly adapted to this plugin. With the plugin installed,
-`/video-edit-workflow:video-edit` does all of this for you. The prompts are useful when you want to steer.
+the `editbay` skill does all of this for you. The prompts are useful when you want to steer.
 
 ## 01 → 02 + 03: the kickoff prompt (steps 01 to 03 in one prompt)
 ```

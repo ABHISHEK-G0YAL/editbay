@@ -97,7 +97,7 @@ const v = $("#v");
 const [B, proj] = [await api.get("beats"), await api.get("project")];
 let notes = (await api.get("notes")).notes || [], checks = await api.get("checks"), rounds = (await api.get("rounds")).rounds || [], cuesDoc = await api.get("cues");
 let cues = cuesDoc.cues || [];
-if (!B.beats) { document.body.innerHTML = '<p style="padding:40px">No <code>.work/beats.json</code> yet. Ask Claude to build the edit.</p>'; throw 0; }
+if (!B.beats) { document.body.innerHTML = '<p style="padding:40px">No <code>.work/beats.json</code> yet. Ask your agent to build the edit.</p>'; throw 0; }
 const beats = B.beats, FPS = B.fps || 30, PIC = B.picture || "—";
 v.src = media(B.video);
 $("#pname").textContent = proj.name; $("#pic").textContent = PIC;
@@ -266,7 +266,7 @@ addEventListener("keydown", e => {
 });
 addEventListener("resize", () => { layout(); strip(); });
 $("#approve").onclick = async () => {
-  await api.approve(GATE); $("#approve").textContent = "Approved ✓"; toast(`${MODE === "sound" ? "Sound" : "Picture"} approved. Tell Claude "approved" in chat.`);
+  await api.approve(GATE); $("#approve").textContent = "Approved ✓"; toast(`${MODE === "sound" ? "Sound" : "Picture"} approved. Tell your agent "approved" in chat.`);
 };
 if ((await api.get("state"))[GATE]) $("#approve").textContent = "Approved ✓";
 layout(); list(); strip(); panel();

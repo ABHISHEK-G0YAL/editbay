@@ -7,7 +7,7 @@ Its example is the same note, written two ways:
 |---|---|
 | hey lets add more motion here | slow push-in on the preview, then a whip pan to the beat list |
 
-On every notes round, Claude restates each note this way (one line each) before changing anything. The user can
+On every notes round, the agent restates each note this way (one line each) before changing anything. The user can
 correct the translation before the re-render, which is cheaper than correcting the render.
 
 ## The words an editor uses (the six on screen, plus common ones)

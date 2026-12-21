@@ -1,7 +1,7 @@
-# Data formats (the contract between Claude and the editors)
+# Data formats (the contract between the agent and the editors)
 
 Everything lives in `<project>/.work/`. Paths inside JSON are **relative to the project root**.
-Times are seconds (float). Claude writes the "Claude →" files; the editors write the "editor →" files.
+Times are seconds (float). The agent writes the "agent →" files; the editors write the "editor →" files.
 The editor server (`editor/server.py`) exposes each as `GET/POST /api/<name>`.
 
 | File | Who writes | Read by |
@@ -9,17 +9,17 @@ The editor server (`editor/server.py`) exposes each as `GET/POST /api/<name>`.
 | `state.json` | `scripts/state.py`, editor Approve buttons | every skill (gates) |
 | `transcript.json` | `scripts/transcribe.py` | rough-cut, storyboard |
 | `peaks.json` | `scripts/peaks.py` | rough-cut editor (waveform) |
-| `edl.json` | Claude → (proposal), editor → (user trims) | rough-cut, storyboard, build-edit |
-| `storyboard.json` | Claude → | storyboard editor |
+| `edl.json` | agent → (proposal), editor → (user trims) | rough-cut, storyboard, build-edit |
+| `storyboard.json` | agent → | storyboard editor |
 | `storyboard-feedback.json` | editor → | storyboard skill |
-| `beats.json` | Claude → (after each render round) | beats player |
-| `notes.json` | editor → (user), Claude → (status updates) | build-edit, sound-design |
+| `beats.json` | agent → (after each render round) | beats player |
+| `notes.json` | editor → (user), agent → (status updates) | build-edit, sound-design |
 | `checks.json` | beat-checker agent → | beats player |
-| `rounds.json` | Claude → | beats player |
+| `rounds.json` | agent → | beats player |
 | `sounds-index.json` | `scripts/index_sounds.py` | sound curation editor |
 | `curation.json` | editor → | `scripts/apply_curation.py` |
-| `cues.json` | Claude → (placement), editor → (notes only) | beats player (sound mode), final-render |
-| `events.log` | server (one JSON line per save/approve) | Claude, to see what changed |
+| `cues.json` | agent → (placement), editor → (notes only) | beats player (sound mode), final-render |
+| `events.log` | server (one JSON line per save/approve) | the agent, to see what changed |
 
 ## state.json
 ```json
@@ -48,8 +48,8 @@ The editor server (`editor/server.py`) exposes each as `GET/POST /api/<name>`.
  "removed": [{"in": 12.9, "out": 14.1, "reason": "dead air"}, {"in": 40.2, "out": 46.0, "reason": "retake"}]}
 ```
 Clips are in source seconds, in play order, and must not overlap. `removed` is informational (why
-Claude cut something), so the user can see it and pull it back. `proposed` is Claude's last proposal: the Cut
-review page counts "N edges moved, ±X s" against it and colors moved edges and pulled-back words amber. Claude
+The agent cut something), so the user can see it and pull it back. `proposed` is the agent's last proposal: the Cut
+review page counts "N edges moved, ±X s" against it and colors moved edges and pulled-back words amber. The agent
 rewrites `proposed` whenever it changes `clips` itself. `flags` (source seconds) show as ▼ markers. Optional
 `hooks: [{"n": 1, "in": 2.1, "out": 9.8}, …]` lists alternate openings (source seconds); only hook 1 is in `clips`.
 
@@ -93,7 +93,7 @@ beat-checker passes this picture. `cues_hash` is the hash of `cues.json` baked i
 ```
 `beat` is null for a whole-video note (Shift+N). `attachments` are files the user pasted, dropped or picked
 with 📎 (served by `POST /api/upload`, stored in `.work/attachments/`): open them before applying the note.
-`status`: `open` (new), `applied` (Claude fixed it in a later picture), `dropped`. A note whose `picture`
+`status`: `open` (new), `applied` (The agent fixed it in a later picture), `dropped`. A note whose `picture`
 differs from the current `beats.json.picture` is shown as "older picture". Approve is blocked while any
 note is `open`.
 

@@ -40,7 +40,7 @@
   <div class="general"><textarea id="general" placeholder="General notes for the whole storyboard (palette, pacing, fonts)…"></textarea></div>
   <div class="jump" id="jump"></div>
   <div id="beats"></div>
-  <p class="handoff">Changes are saved as you type. When you're done, say "go" in chat and Claude applies them to just those beats.</p>
+  <p class="handoff">Changes are saved as you type. When you're done, say "go" in chat and the agent applies them to just those beats.</p>
 </main>
 <div id="zoom" onclick="this.style.display='none'"><img></div>
 <script type="module">
@@ -48,7 +48,7 @@ import { api, media, fmt, toast, $, h, theme } from "/ui/common.js";
 theme($("#theme"));
 const sb = await api.get("storyboard");
 let fb = await api.get("storyboard-feedback"); fb.beats ||= {}; fb.general ||= "";
-if (!sb.beats) { $("main").innerHTML = '<p>No <code>.work/storyboard.json</code> yet. Ask Claude to storyboard.</p>'; throw 0; }
+if (!sb.beats) { $("main").innerHTML = '<p>No <code>.work/storyboard.json</code> yet. Ask your agent to storyboard.</p>'; throw 0; }
 $("#h1").textContent = sb.title || "Storyboard"; $("#intro").textContent = sb.intro || "";
 $("#ver").textContent = "v" + (sb.version || 1); $("#general").value = fb.general;
 let t; const save = () => { $("#saved").textContent = "saving…"; clearTimeout(t); t = setTimeout(async () => { fb.storyboard_version = sb.version || 1; await api.put("storyboard-feedback", fb); $("#saved").textContent = "Saved"; counts(); }, 350); };
@@ -74,9 +74,9 @@ function card(b) {
 $("#beats").replaceChildren(...sb.beats.map(card)); counts();
 $("#approve").onclick = async () => {
   const pending = Object.values(fb.beats).filter(x => x.decision !== "keep").length;
-  if (pending && !confirm(`${pending} beats are marked change/drop. Approve anyway? (Usually: say "go" so Claude applies them first.)`)) return;
+  if (pending && !confirm(`${pending} beats are marked change/drop. Approve anyway? (Usually: say "go" so the agent applies them first.)`)) return;
   await api.put("storyboard-feedback", fb); await api.approve("storyboard_approved");
-  $("#approve").textContent = "Storyboard approved ✓"; toast('Approved. Tell Claude "approved" in chat.');
+  $("#approve").textContent = "Storyboard approved ✓"; toast('Approved. Tell your agent "approved" in chat.');
 };
 if ((await api.get("state")).storyboard_approved) $("#approve").textContent = "Storyboard approved ✓";
 </script>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What can this machine render with? Feed the output to Claude before choosing a render path.
+# What can this machine render with? Feed the output to the agent before choosing a render path.
 echo "== OS/CPU"; uname -sm
 if [ "$(uname)" = Darwin ]; then sysctl -n machdep.cpu.brand_string; sysctl -n hw.ncpu | sed 's/^/cores: /'
   system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Chipset|Model|Cores" | head -3

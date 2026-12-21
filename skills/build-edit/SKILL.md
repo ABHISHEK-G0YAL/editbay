@@ -1,14 +1,18 @@
 ---
 name: build-edit
-description: Step 04 of the video editing workflow. Builds the approved storyboard with HyperFrames, rendering every beat as its own clip, has a fresh beat-checker subagent verify the rendered frames, stitches a preview, and opens the beats player (beat timeline, notes at exact seconds, checks, rounds, Approve). Use after the rough cut and storyboard are approved, and on "go" to apply the user's notes.
+description: Step 04 of the video editing workflow. Builds the approved storyboard with HyperFrames, rendering every beat as its own clip, has a fresh reviewer (a subagent that didn't build them) verify the rendered frames, stitches a preview, and opens the beats player (beat timeline, notes at exact seconds, checks, rounds, Approve). Use after the rough cut and storyboard are approved, and on "go" to apply the user's notes.
 argument-hint: "[project-dir]"
 ---
+
+> **Paths.** `${CLAUDE_SKILL_DIR}` is the folder holding this SKILL.md (Claude Code fills it in; in other
+> agents, use that folder's absolute path). Shared scripts, editors and references live in the sibling
+> `editbay` skill: `${CLAUDE_SKILL_DIR}/../editbay/`.
 
 # 04 · The edit (every beat is its own clip)
 
 ## Preconditions (enforced)
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py <project> require rough_cut_approved storyboard_approved
+python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/state.py" <project> require rough_cut_approved storyboard_approved
 ```
 If it prints BLOCKED, stop and send the user back to that step.
 
@@ -29,15 +33,19 @@ If it prints BLOCKED, stop and send the user back to that step.
    the same compositions at the final size, `--quality delivery`, into `.work/beats-final/<id>.mp4`. While the
    user reviews, the final is drawing. When they approve, the final only needs the changed slices plus the join.
    Each round, re-queue the delivery render for just the beats that changed.
-4. **Independent verification**: launch the `beat-checker` agent (fresh context, not you) with the project path
-   and the list of beats rendered this round. It writes `.work/checks.json`. Fix every **blocker**, re-render
-   those beats, and re-check them. Minor issues: fix them or list them for the user.
+4. **Independent verification**: a reviewer that did not build the beats checks them. Give it the project path,
+   the beats rendered this round, and the absolute path of the `editbay` folder (`${CLAUDE_SKILL_DIR}/../editbay`).
+   - Claude Code: launch the `beat-checker` agent from this pack.
+   - Other agents with subagents (Codex, Copilot, Antigravity): start a fresh subagent and tell it to follow
+     `${CLAUDE_SKILL_DIR}/../editbay/reference/beat-checker.md`.
+   - No subagents: do it yourself as a separate pass, re-reading only that file and the frames, not your own code.
+   The reviewer writes `.work/checks.json`. Fix every **blocker**, re-render those beats, and re-check them. Minor issues: fix them or list them for the user.
 5. **Stitch + publish the round**:
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/build_preview.py <project> --summary "first build"
+   python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/build_preview.py" <project> --summary "first build"
    ```
    Then set `"verified": true` in `.work/beats.json` once checks pass for this picture.
-6. **Open the beats player**: `bash ${CLAUDE_PLUGIN_ROOT}/scripts/open_editor.sh <project> beats`.
+6. **Open the beats player**: `bash "${CLAUDE_SKILL_DIR}/../editbay/scripts/open_editor.sh" <project> beats`.
    What the user sees, as in the video:
    - top bar: `<project> picture 52245bd0 UNVERIFIED|VERIFIED`, `Saved`, Light/Dark, `Can't approve: 1 open note`
      (or `6 notes on an older picture, not applied`), Approve. Approve stays disabled while any note is open.
@@ -64,7 +72,7 @@ you're done, or click **Approve** if it's right. The delivery slices are drawing
    instead" or "make it look like this".
 2. **Restate each note in editing terms** before you touch anything, one line each, e.g. *b19 "hey lets add more
    motion here" → slow push-in on the preview, then a whip pan to the beat list.* Use
-   `${CLAUDE_PLUGIN_ROOT}/reference/editing-terms.md` and the HyperFrames catalog
+   `${CLAUDE_SKILL_DIR}/../editbay/reference/editing-terms.md` and the HyperFrames catalog
    (https://hyperframes.heygen.com/catalog; `npx hyperframes add <block>`) to name the move. Precise terms give
    better output than "more motion".
 3. For each beat: change the composition and re-render **only that beat**. Whole-video notes (palette, font,

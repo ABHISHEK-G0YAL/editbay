@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local review server for the video-edit-workflow editors.
+"""Local review server for the editbay editors.
 
 Usage:  python3 server.py <project-dir> [--port 4870]
 
@@ -12,8 +12,8 @@ Serves (bound to 127.0.0.1 only):
   POST /api/approve/<gate>   sets a gate in .work/state.json to true (gate allow-list)
   POST /api/upload?name=x.png raw bytes -> .work/attachments/<stamp>-x.png (note attachments; type allow-list)
 
-The editors never trigger Claude. They write files; the user says "go" / "approved" in chat and
-Claude reads them. ("This page can't wake a session.")
+The editors never trigger the agent. They write files; the user says "go" / "approved" in chat and
+The agent reads them. ("This page can't wake a session.")
 """
 import argparse, json, mimetypes, os, re, sys, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler

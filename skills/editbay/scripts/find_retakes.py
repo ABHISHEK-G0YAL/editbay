@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List likely retakes / false starts so Claude can keep the LAST clean take of each line.
+"""List likely retakes / false starts so the agent can keep the LAST clean take of each line.
 
 Usage: find_retakes.py <project> [--window 45] [--min-words 3] [--apply]
 
@@ -8,7 +8,7 @@ Reads .work/transcript.json (word timestamps). A line is a retake candidate when
 of it. Prints candidates; with --apply it removes the earlier take from .work/edl.json (clips split around it),
 records it in "removed" with reason "retake", and rewrites "proposed" so the Cut review baseline matches.
 Lines inside edl.json "hooks" (alternate openings the user recorded on purpose) are never retakes: they
-are skipped. Always listen before trusting it: Claude reviews the list, the user hears every join in the editor."""
+are skipped. Always listen before trusting it: the agent reviews the list, the user hears every join in the editor."""
 import argparse, json, pathlib, re
 
 ap = argparse.ArgumentParser(); ap.add_argument("project")

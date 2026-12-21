@@ -65,7 +65,7 @@
   <div class="ruler" id="ruler"></div><div class="clips" id="clips"></div><div class="words" id="words"></div><div class="ph" id="ph"></div>
 </div></div>
 <div class="help"><b>Drag a clip's edge</b> to trim it or pull back what was cut · <kbd>Q</kbd>/<kbd>W</kbd> trim the clip's start / end to the playhead · <kbd>S</kbd> split · click a clip, <kbd>Del</kbd> to remove it · <kbd>Space</kbd> play · <kbd>←</kbd><kbd>→</kbd> 1 s · drag the bar or scroll to move, <kbd>Ctrl</kbd>+scroll to zoom ·
-  <span style="color:var(--moved)">amber</span> = edges you moved / words you pulled back · <span style="color:var(--warn)">▼</span> = Claude's flags · <span class="handoff">Approve, or say "go" in chat when you've made changes. This page can't wake a session.</span></div>
+  <span style="color:var(--moved)">amber</span> = edges you moved / words you pulled back · <span style="color:var(--warn)">▼</span> = the agent's flags · <span class="handoff">Approve, or say "go" in chat when you've made changes. This page can't wake a session.</span></div>
 <div class="tip" id="tip"></div>
 
 <script type="module">
@@ -76,9 +76,9 @@ const v = $("#v");
 let edl = await api.get("edl"), peaks = await api.get("peaks"), tr = await api.get("transcript");
 const proj = await api.get("project");
 $("#name").textContent = proj.name || "";
-if (!edl.clips || !edl.clips.length) { document.body.innerHTML = '<p style="padding:40px">No <code>.work/edl.json</code> yet. Ask Claude for the rough cut first.</p>'; throw 0; }
+if (!edl.clips || !edl.clips.length) { document.body.innerHTML = '<p style="padding:40px">No <code>.work/edl.json</code> yet. Ask your agent for the rough cut first.</p>'; throw 0; }
 v.src = media(edl.source);
-// Claude's proposal is the baseline for "edges moved" and pulled-back words. Older edl files: take the current clips.
+// the agent's proposal is the baseline for "edges moved" and pulled-back words. Older edl files: take the current clips.
 edl.proposed ||= edl.clips.map(c => ({ in: c.in, out: c.out }));
 const words = (Array.isArray(tr) ? tr : []).flatMap(s => s.words || []);
 let pps = 40, sel = -1, playing = false, idx = 0, undoS = [], redoS = [], saveT;
@@ -93,7 +93,7 @@ function cutToSrc(T) { const off = offsets(); for (let i = 0; i < edl.clips.leng
 function snapCut(t) { const off = offsets(); const i = edl.clips.findIndex(c => c.in > t); return i < 0 ? { i: edl.clips.length - 1, t: total() } : { i, t: off[i] }; }
 function nowCut() { const r = srcToCut(v.currentTime); return r ? r.t : offsets()[idx] || 0; }
 
-// ---- diff against Claude's proposal
+// ---- diff against the agent's proposal
 const pIns = () => edl.proposed.map(c => c.in), pOuts = () => edl.proposed.map(c => c.out);
 const near = (arr, t) => arr.some(x => Math.abs(x - t) < EPS);
 const inProposed = t => edl.proposed.some(c => t >= c.in && t <= c.out);
@@ -123,7 +123,7 @@ function summary() {
   const T = total(), mv = movedEdges(), d = T - total(edl.proposed);
   $("#sum").replaceChildren(`${fmt(T)} · ${edl.clips.length} clips`,
     mv.length || Math.abs(d) > 0.005 ? h("span", { class: "mv" }, ` · ${mv.length} edge${mv.length === 1 ? "" : "s"} moved, ${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(2)} s`) : "",
-    (edl.flags || []).length ? h("span", { class: "dim" }, ` · ${edl.flags.length} flag${edl.flags.length > 1 ? "s" : ""} from Claude`) : "");
+    (edl.flags || []).length ? h("span", { class: "dim" }, ` · ${edl.flags.length} flag${edl.flags.length > 1 ? "s" : ""} from the agent`) : "");
   $("#tot").textContent = fmt(T);
 }
 function render() {
@@ -151,7 +151,7 @@ function render() {
   // flags sit above the clips row, on the inner layer
   for (const old of $("#inner").querySelectorAll(".flag")) old.remove();
   kids.filter(k => k.classList.contains("flag")).forEach(k => $("#inner").append(k));
-  // words that survive the cut; amber when the user pulled them back from what Claude cut
+  // words that survive the cut; amber when the user pulled them back from what the agent cut
   let lastRight = -1e9;
   $("#words").replaceChildren(...words.map(w => {
     const mid = (w.start + w.end) / 2, r = srcToCut(mid); if (!r) return null;
@@ -238,7 +238,7 @@ function showApproved(st) {
 }
 $("#approve").onclick = async () => {
   clearTimeout(saveT); await api.put("edl", edl); showApproved(await api.approve("rough_cut_approved"));
-  toast('Cut approved. Tell Claude "approved" in chat to continue.');
+  toast('Cut approved. Tell your agent "approved" in chat to continue.');
 };
 const st = await api.get("state"); if (st.rough_cut_approved) showApproved(st);
 v.addEventListener("loadedmetadata", () => { $("#fit").click(); seekCut(0); });

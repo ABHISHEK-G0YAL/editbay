@@ -4,9 +4,13 @@ description: Step 05a of the video editing workflow. Takes a real-recording soun
 argument-hint: "[project-dir] [library-dir-or-repo-url]"
 ---
 
+> **Paths.** `${CLAUDE_SKILL_DIR}` is the folder holding this SKILL.md (Claude Code fills it in; in other
+> agents, use that folder's absolute path). Shared scripts, editors and references live in the sibling
+> `editbay` skill: `${CLAUDE_SKILL_DIR}/../editbay/`.
+
 # 05a · Sound curation (once, then reuse forever)
 
-AI-generated sound effects sound cheap. Use real recordings, and curate them: give Claude hundreds of
+AI-generated sound effects sound cheap. Use real recordings, and curate them: give the agent hundreds of
 sounds and it will reach for junk every time. Curate them once and keep ~10–25.
 
 ## Get a library
@@ -29,8 +33,8 @@ Any folder of wav/mp3/ogg files works too: subfolders become categories; a sidec
 
 ## Index + open
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/index_sounds.py <project> <library-dir> --voice raw/<take>@<seconds-with-speech>
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/open_editor.sh <project> sounds
+python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/index_sounds.py" <project> <library-dir> --voice raw/<take>@<seconds-with-speech>
+bash "${CLAUDE_SKILL_DIR}/../editbay/scripts/open_editor.sh" <project> sounds
 ```
 The editor shows "78 of 78 decided · 22 yes · 0 maybe · 56 no", filters (Not decided / All / Yes / Maybe / No),
 one section per category ("Moves: layout switches, things flying in · 23 shown"), and waveform rows with ▶ and
@@ -44,7 +48,7 @@ keepers. Say **go** when done."*
 
 ## On "go"
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/apply_curation.py <project>          # add --maybe to keep maybes
+python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/apply_curation.py" <project>          # add --maybe to keep maybes
 ```
 That copies the keepers into `sounds/` with `sounds/INDEX.json`. Report the count per category, then go straight on to
 `sound-design`. Save the curated set into the template later so the next video skips this step.

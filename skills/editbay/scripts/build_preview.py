@@ -4,7 +4,7 @@ Usage: build_preview.py <project> [--summary "what changed"] [--changed b03,b07]
 Reads .work/storyboard.json for beat order/titles/text/layout and expects one clip per beat at
 .work/beats/<beat-id>.mp4 (same codec/size/fps for all). Writes .work/preview.mp4, .work/beats.json,
 appends .work/rounds.json, and marks notes on older pictures that were addressed as 'applied' only if
-Claude passes --applied n1,n2."""
+The agent passes --applied n1,n2."""
 import sys, json, subprocess, pathlib, hashlib, argparse, time, tempfile
 ap = argparse.ArgumentParser(); ap.add_argument("project"); ap.add_argument("--summary", default="")
 ap.add_argument("--changed", default=""); ap.add_argument("--applied", default="")

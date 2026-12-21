@@ -4,7 +4,7 @@
 Usage: check_audio.py <file> [<file> ...]
 
 For each file: does it have an audio stream, how loud is it (mean / max dBFS via volumedetect), and how much
-of it is near-silent. Exit code 1 if any file has no audio or is effectively silent, so Claude stops before
+of it is near-silent. Exit code 1 if any file has no audio or is effectively silent, so the agent stops before
 cutting a video whose mic was muted or recorded to a separate file (then ask for the mic file and use
 clap_offset.py to sync)."""
 import json, re, subprocess, sys

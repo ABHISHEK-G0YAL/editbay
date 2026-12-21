@@ -4,6 +4,10 @@ description: Step 03 of the video editing workflow. Splits the transcript into b
 argument-hint: "[project-dir]"
 ---
 
+> **Paths.** `${CLAUDE_SKILL_DIR}` is the folder holding this SKILL.md (Claude Code fills it in; in other
+> agents, use that folder's absolute path). Shared scripts, editors and references live in the sibling
+> `editbay` skill: `${CLAUDE_SKILL_DIR}/../editbay/`.
+
 # 03 · Storyboard (stills, not video)
 
 Runs **in parallel** with the rough cut. A beat is a scene: something different happens on screen. A 10-minute
@@ -20,17 +24,17 @@ hours of rendering.
    (concrete visual direction in editor vocabulary: "macro crop on Download, pull back to a wall of 100 chat
    boxes, 99 drop out"), `wording` (exact on-screen text).
 3. Make the stills. Per beat, author a HyperFrames composition `hf/compositions/<id>.html` (see
-   `${CLAUDE_PLUGIN_ROOT}/reference/hyperframes.md`), then render 1–2 draft frames:
+   `${CLAUDE_SKILL_DIR}/../editbay/reference/hyperframes.md`), then render 1–2 draft frames:
    `npx hyperframes render -c compositions/<id>.html --format png-sequence --fps 2 --quality draft -o <project>/.work/storyboard/<id>`.
    Keep the 1–2 most representative frames as `.work/storyboard/<id>-1.png`, `-2.png` and delete the rest.
    (Alternative: screenshot `npx hyperframes preview` with Playwright at the beat's key moment.)
    For face shots, grab the actual frame from the footage at that time with ffmpeg.
 4. Write `.work/storyboard.json` (`title`, `version`, `intro` = what changed / what to look at, `beats`).
-   Format: `${CLAUDE_PLUGIN_ROOT}/reference/data-formats.md`.
+   Format: `${CLAUDE_SKILL_DIR}/../editbay/reference/data-formats.md`.
 
 ## Open the editor
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/open_editor.sh <project> storyboard
+bash "${CLAUDE_SKILL_DIR}/../editbay/scripts/open_editor.sh" <project> storyboard
 ```
 The user sees numbered beats with time range, stills, You say / On screen / Wording, and a Keep/Change/Drop
 choice plus a comment per beat, with a general note on top. Everything autosaves to `storyboard-feedback.json`.

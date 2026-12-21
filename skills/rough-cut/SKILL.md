@@ -4,6 +4,10 @@ description: Step 02 of the video editing workflow. Builds an audio-first rough 
 argument-hint: "[project-dir]"
 ---
 
+> **Paths.** `${CLAUDE_SKILL_DIR}` is the folder holding this SKILL.md (Claude Code fills it in; in other
+> agents, use that folder's absolute path). Shared scripts, editors and references live in the sibling
+> `editbay` skill: `${CLAUDE_SKILL_DIR}/../editbay/`.
+
 # 02 · Rough cut (lock timing before graphics exist)
 
 Timing changes made later break every motion graphic. Here they cost nothing. Only the voice matters at
@@ -13,13 +17,13 @@ this step: no graphics, no music.
 1. Inputs: `raw/<take>`, `.work/transcript.json` (run `scripts/transcribe.py` if missing).
 2. Machine proposal:
    ```bash
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/propose_cut.py <project> raw/<take>     # → .work/edl.json
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/peaks.py <project>                      # → .work/peaks.json (waveform)
-   python3 ${CLAUDE_PLUGIN_ROOT}/scripts/find_dead_air.py <project>/raw/<take>   # cross-check silences against the audio
+   python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/propose_cut.py" <project> raw/<take>     # → .work/edl.json
+   python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/peaks.py" <project>                      # → .work/peaks.json (waveform)
+   python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/find_dead_air.py" <project>/raw/<take>   # cross-check silences against the audio
    ```
 3. **Your editorial pass** (the script can't do this). Read `transcript.txt` and edit `edl.json`:
    - **retakes / false starts**: keep the *last clean take* of each line. List candidates with
-     `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/find_retakes.py <project>`, check each against the transcript, then
+     `python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/find_retakes.py" <project>`, check each against the transcript, then
      `--apply` (or edit by hand). Removed takes get a `removed` entry with `reason: "retake"`.
    - **check each cut against the audio, not just the transcript**: Whisper stretches words over pauses, so a
      transcript-only cut misses dead air and clips words. Edges should sit in silence (check `peaks.json`).
@@ -37,7 +41,7 @@ this step: no graphics, no music.
 
 ## Open the editor
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/open_editor.sh <project> rough-cut     # prints the URL
+bash "${CLAUDE_SKILL_DIR}/../editbay/scripts/open_editor.sh" <project> rough-cut     # prints the URL
 ```
 Open the URL in the browser pane (or `open <url>`). What the user sees, as in the video:
 - top bar: `9:51.6 · 38 clips · 7 edges moved, +3.30 s` (their changes against your proposal), Approve cut;
@@ -62,9 +66,9 @@ every user trim. Apply any extra direction they typed, resolve the flags they ac
 the editor, and summarize what changed.
 
 ## On approval → gate
-`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py <project> set rough_cut_approved true` (if the button didn't already).
+`python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/state.py" <project> set rough_cut_approved true` (if the button didn't already).
 Then:
-- render the cut once for the build step: `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/render_cut.py <project>` → `.work/rough-cut/cut.mp4`
+- render the cut once for the build step: `python3 "${CLAUDE_SKILL_DIR}/../editbay/scripts/render_cut.py" <project>` → `.work/rough-cut/cut.mp4`
 - **re-time the storyboard**: storyboard beats are bound to word indices, so recompute each beat's
   `start`/`end` in cut time from the approved EDL (a word's cut time = its clip's offset + (word.start − clip.in);
   words that fell in removed ranges move to the nearest kept edge). "Only the voice moves" at this step: a 3 s
