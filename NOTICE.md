@@ -5,6 +5,7 @@
 The six-step workflow and the design of the browser editors are reconstructed from
 ["Claude Code video editing"](https://www.youtube.com/watch?v=EYzW3slyG24) by **Chase AI**. The prompts in
 `skills/editbay/templates/prompts.md` are lightly adapted from prompts shown on screen in that video.
+Everything in this repo, the prompts included, is released under the [MIT licence](LICENSE).
 
 This is an independent re-creation. It contains none of the code from Chase AI's own `/claude-edit` skill or
 player, and it is not affiliated with or endorsed by Chase AI.

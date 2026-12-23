@@ -158,3 +158,8 @@ On a demo project built from 80 s of the source video, with 1.6 s pauses inserte
 - Workflow and editor designs: Chase AI's video. Sound library recommended there: https://github.com/Leonxlnx/earshot.
 - HyperFrames: https://hyperframes.heygen.com (catalog: /catalog, useful vocabulary for notes).
 - The "recolor = separate Instagram trial reels" tactic in `edit-template` is the creator's claim about platform behavior.
+
+## License
+
+[MIT](LICENSE) © 2026 Abhishek Goyal. It covers everything in this repo, including the prompts, skills, scripts and
+editors. Tools installed separately keep their own licences; see [NOTICE.md](NOTICE.md).
