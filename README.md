@@ -24,15 +24,14 @@ graphics and sound exist costs hours. Decide things at the cheapest layer:
 
 ## Install
 
-This is a **private** repo: every machine needs read access to it through Git (`gh auth login && gh auth setup-git`,
-or an SSH key loaded in ssh-agent). Replace `ABHISHEK-G0YAL/editbay` if you fork it.
+The repo is public, so installing needs no GitHub sign-in. Replace `ABHISHEK-G0YAL/editbay` if you fork it.
 
 | Agent | Install | Invoke |
 |---|---|---|
 | **Claude Code** | `claude plugin marketplace add ABHISHEK-G0YAL/editbay`<br>`claude plugin install editbay@editbay` | `/editbay:editbay` (or `/editbay` if nothing else uses it) |
 | **Codex** (CLI / app) | `codex plugin marketplace add ABHISHEK-G0YAL/editbay`<br>then install **Editbay** from `/plugins` (CLI) or the Plugins tab (app) | `$editbay` or ask "edit my video with editbay" |
 | **GitHub Copilot CLI** | `copilot plugin marketplace add ABHISHEK-G0YAL/editbay`<br>`copilot plugin install editbay@editbay` | `/editbay` or ask |
-| **Antigravity** | `agy plugin install https://github.com/ABHISHEK-G0YAL/editbay.git`<br>if the private clone fails: `git clone git@github.com:ABHISHEK-G0YAL/editbay.git && agy plugin install ./editbay` | `/editbay:editbay` |
+| **Antigravity** | `agy plugin install https://github.com/ABHISHEK-G0YAL/editbay.git`<br>or from a local clone: `git clone https://github.com/ABHISHEK-G0YAL/editbay.git && agy plugin install ./editbay` | `/editbay:editbay` |
 | **Gemini CLI** | `gemini skills install https://github.com/ABHISHEK-G0YAL/editbay.git --path skills` | ask "edit my video with editbay" |
 | **VS Code Copilot / Cursor / others** | `npx skills add ABHISHEK-G0YAL/editbay` (pick your agent), or copy `skills/*` into `.github/skills/`, `.agents/skills/` or `~/.agents/skills/` | ask, or `/editbay` |
 
@@ -145,7 +144,7 @@ On a demo project built from 80 s of the source video, with 1.6 s pauses inserte
   `index_sounds.py` loudness, `level_cues.py` (22 LU under the voice; flags unapproved sounds).
 - Server: path traversal blocked, gate file not directly writable, Range requests, uploads limited to media/doc types and 200 MB.
 - Packaging: `claude plugin validate .` and `agy plugin validate . --strict` pass. Installed into throwaway configs:
-  Claude Code from this private GitHub repo (marketplace add + install: 9 skills) and Antigravity from a local
+  Claude Code from this GitHub repo (private at the time) (marketplace add + install: 9 skills) and Antigravity from a local
   clone (9 skills + the beat-checker agent). In both installed copies all 44 `${CLAUDE_SKILL_DIR}` paths resolve,
   and the scripts and editor server run from the installed folder.
   Not tried (CLIs not on the test machine): Codex, Copilot CLI, Gemini CLI, `npx skills`; their manifests follow
@@ -155,6 +154,7 @@ On a demo project built from 80 s of the source video, with 1.6 s pauses inserte
 `npx hyperframes render -c compositions/<id>.html -o …`; check `--help` on your install), and the earshot library itself.
 
 ## Credits and notes
+- Full list with licences: [NOTICE.md](NOTICE.md).
 - Workflow and editor designs: Chase AI's video. Sound library recommended there: https://github.com/Leonxlnx/earshot.
 - HyperFrames: https://hyperframes.heygen.com (catalog: /catalog, useful vocabulary for notes).
 - The "recolor = separate Instagram trial reels" tactic in `edit-template` is the creator's claim about platform behavior.
